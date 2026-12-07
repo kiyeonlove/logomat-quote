@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>로고매트 견적 계산기</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f5a46">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="매트 견적">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 상담 테이블 위의 계산기 — 고객 앞에선 단정하게, 혼자일 땐 숫자 전부
+   IDEA: 고객용 견적 카드 / 사장님용 작업 장부, 잠금 하나로 전환
+   PICTURE: 하단 고정 합계 + 매트 카드, 사장님 모드는 먹색 머리와 마진 상자
+   COLOUR and TYPE: 흰 바탕, 딥 그린(고객), 차콜(사장님), 코랄 할증, 초록 마진 / Noto Sans KR
+   LAYOUT: 한 칼럼 → 업체명 → 매트 카드 → 추가 → 합계표 → 버튼 → (사장님) 기록·설정 */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f5f2,#0f1412);--card:light-dark(#ffffff,#18201d);
+--ink:light-dark(#15191a,#eef2ef);--mute:light-dark(#5d6663,#9aa6a1);
+--line:light-dark(#dfe3df,#2a3531);--main:light-dark(#0f5a46,#5cc7a4);
+--head:light-dark(#0f5a46,#123d31);--soft:light-dark(#e6f1ec,#1b2e27);
+--acc:light-dark(#c9481f,#ff8a65);--accbg:light-dark(#fbeee7,#3a2219);
+--ok:light-dark(#2f6b12,#97c459);--okbg:light-dark(#edf5e2,#1e2e12)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+body.owner{--head:light-dark(#3b3f3d,#2a2e2c);--main:light-dark(#3b3f3d,#cfd6d2)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;padding-bottom:110px}
+header{background:var(--head);color:#fff;padding:16px max(4vw,16px)}
+header .in{max-width:720px;margin:0 auto;display:flex;align-items:center;gap:10px}
+header h1{margin:0;font-size:23px;font-weight:900;flex:1;line-height:1.2}
+header h1 small{display:block;font-size:13px;font-weight:500;opacity:.8}
+.lock{min-height:44px;padding:0 14px;border-radius:10px;border:1.5px solid rgb(255 255 255/.7);background:none;color:#fff;font:inherit;font-size:15px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.lock svg{width:18px;height:18px;flex:none}
+@media(max-width:400px){.lock{padding:0 10px;font-size:14px}header h1{font-size:20px}}
+main{max-width:720px;margin:0 auto;padding:14px max(3vw,12px)}
+.client{display:block;margin-bottom:12px;font-size:15px;color:var(--mute);font-weight:500}
+.client input{text-align:left;font-size:18px}
+.row{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.rhead{display:flex;align-items:center;gap:4px;margin-bottom:8px;min-height:32px}
+.rhead b{font-size:18px;flex:1}
+.mini{border:0;background:none;color:var(--mute);font:inherit;font-size:15px;min-height:40px;padding:0 8px;cursor:pointer;border-radius:8px}
+.mini:focus-visible{outline:2px solid var(--main)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+label{display:block;font-size:15px;color:var(--mute);font-weight:500}
+input{width:100%;margin-top:4px;font:inherit;font-size:20px;font-weight:700;padding:9px 12px;min-height:50px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);text-align:right}
+input:focus{outline:3px solid var(--main);outline-offset:1px;border-color:var(--main)}
+.qty{display:grid;grid-template-columns:50px minmax(0,1fr) 50px;gap:6px;margin-top:4px}
+.qty input{margin:0;text-align:center}
+.step{min-height:50px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:24px;font-weight:700;cursor:pointer}
+.hebe{margin-top:10px}
+.mgl{color:light-dark(#d01f1f,#ff6b6b);font-weight:900;white-space:nowrap}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.chip{min-height:42px;padding:0 14px;border-radius:99px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:16px;font-weight:700;cursor:pointer}
+.chip.on{background:var(--main);border-color:var(--main);color:light-dark(#fff,#111)}
+.chip.inp{flex:1 1 110px;padding:0}
+.chip.inp input{margin:0;min-height:42px;border-radius:99px;font-size:16px;padding:0 14px}
+.out{margin-top:12px;padding:12px;border-radius:10px;background:var(--soft);display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:16px}
+.out dt{color:var(--mute)}.out dd{margin:0;text-align:right;font-weight:700;white-space:nowrap}
+.out .sep{grid-column:1/-1;border-top:1px dashed var(--line);margin:4px 0}
+.out .mg{color:var(--ok)}
+.tag{display:inline-block;padding:1px 9px;border-radius:99px;font-size:14px;font-weight:700;background:var(--accbg);color:var(--acc)}
+.tag.none{background:var(--okbg);color:var(--ok)}
+.tip{grid-column:1/-1;margin:6px 0 2px;padding:7px 10px;border-radius:8px;background:var(--accbg);color:var(--acc);font-size:14px;font-weight:500}
+.hint{color:var(--mute);font-size:15px;margin-top:10px}
+.btn{min-height:52px;border-radius:12px;font:inherit;font-weight:700;font-size:17px;cursor:pointer;border:2px solid var(--main);background:var(--card);color:var(--main)}
+.btn.pri{background:var(--main);color:light-dark(#fff,#111)}
+.btn:disabled{opacity:.5;cursor:wait}
+.btn:focus-visible,.chip:focus-visible,.step:focus-visible,.lock:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.add{width:100%;margin-bottom:16px;border-style:dashed}
+.tot{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 14px;margin:0}
+.tot div{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:16px}
+.tot div:last-child{border-bottom:0}
+.tot dt{color:var(--mute)}.tot dd{margin:0;font-weight:700;white-space:nowrap}
+.tot .free{color:var(--main)}
+.tot .g dt{color:var(--ink);font-weight:700}.tot .g dd{font-size:21px;font-weight:900;color:var(--main)}
+.margin{margin-top:12px;background:var(--okbg);color:var(--ok);border-radius:14px;padding:12px 14px;display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:16px}
+.margin dd{margin:0;text-align:right;font-weight:700;white-space:nowrap}
+.margin .big{font-size:21px;font-weight:900}
+.margin p{grid-column:1/-1;margin:4px 0 0;font-size:13px;opacity:.85}
+.acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.acts .wide{grid-column:1/-1}
+h2{font-size:19px;margin:26px 0 8px;display:flex;align-items:center;justify-content:space-between}
+.hist{list-style:none;margin:0;padding:0}
+.hist li{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:8px}
+.hist button.load{flex:1;text-align:left;border:0;background:none;color:var(--ink);font:inherit;padding:10px 12px;cursor:pointer;min-height:52px;display:flex;justify-content:space-between;gap:10px}
+.hist small{color:var(--mute);font-size:14px;display:block}
+.hist b{white-space:nowrap}
+.empty{color:var(--mute);font-size:15px;padding:6px 2px}
+details{margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:15px}
+summary{cursor:pointer;font-weight:700;min-height:32px}
+details ul{padding-left:20px;margin:6px 0}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--head);color:#fff;padding:10px max(4vw,16px) calc(10px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px rgb(0 0 0/.18);z-index:5}
+.bar .in{max-width:720px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.bar .t{flex:1}
+.bar small{display:block;font-size:13px;opacity:.85}
+.bar strong{display:block;font-size:clamp(24px,7.5vw,32px);font-weight:900;line-height:1.15;white-space:nowrap}
+.bar button{min-height:48px;padding:0 16px;border-radius:12px;border:2px solid #fff;background:none;color:#fff;font:inherit;font-weight:700;cursor:pointer;white-space:nowrap}
+.toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;width:max-content;max-width:90vw;text-align:center}
+.toast.on{opacity:1}
+.modal{position:fixed;inset:0;background:rgb(0 0 0/.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+.modal.on{display:flex}
+.sheetbox{background:var(--card);border-radius:16px;padding:20px;width:min(420px,100%);max-height:90vh;overflow:auto}
+.sheetbox h3{margin:0 0 6px;font-size:20px}
+.sheetbox p{margin:0 0 12px;color:var(--mute);font-size:15px}
+.sheetbox label{margin-bottom:10px}
+.sheetbox input{text-align:left;font-size:18px}
+.sheetbox .pin{text-align:center;letter-spacing:.6em;font-size:26px}
+.err{color:var(--acc);font-size:14px;min-height:20px;margin:0 0 6px}
+.mrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+/* A4 견적서 (PDF·인쇄용) */
+#sheet{position:fixed;left:-10000px;top:0;width:794px;padding:56px 60px;background:#fff;color:#111;font:16px/1.5 "Noto Sans KR",sans-serif;color-scheme:light}
+#sheet .sh{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px double #0f5a46;padding-bottom:12px}
+#sheet h1{margin:0;font-size:34px;letter-spacing:.4em;font-weight:900}
+#sheet .who{text-align:right;font-size:14px;color:#444;line-height:1.55}
+#sheet .who b{color:#0f5a46;font-size:18px}
+#sheet .to{margin:16px 0 0;font-size:18px;font-weight:700}
+#sheet table{width:100%;border-collapse:collapse;margin-top:16px;font-size:15px}
+#sheet th{background:#f1f6f3;color:#333;font-weight:700;border-top:1px solid #111;border-bottom:1px solid #111}
+#sheet td,#sheet th{padding:9px 8px;border-bottom:1px solid #ddd;color:#111;text-align:right}
+#sheet .c{text-align:center}#sheet .l{text-align:left}
+#sheet .tot2{margin:18px 0 0 auto;width:330px}
+#sheet .tot2 div{display:flex;justify-content:space-between;padding:6px 4px;border-bottom:1px solid #ddd}
+#sheet .tot2 .g{border-bottom:0;background:#0f5a46;color:#fff;padding:10px 12px;margin-top:6px;font-size:18px;font-weight:900}
+#sheet .info{margin-top:26px;border-top:1px solid #111;padding-top:10px;font-size:14px;line-height:1.8}
+#sheet .note{margin-top:12px;font-size:12px;color:#666}
+@media print{
+  @page{size:A4;margin:10mm}
+  body{padding:0;background:#fff}
+  body>*:not(#sheet){display:none!important}
+  #sheet{position:static;width:auto;padding:0}
+}
+body:not(.owner) .ownerOnly{display:none!important}
+body.owner .custOnly{display:none}
+.qno{margin:-4px 2px 12px;font-size:14px;color:var(--mute)}
+.qno:empty{display:none}
+.left{text-align:left!important;font-size:18px!important}
+.att{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:16px}
+.att>span{display:block;font-size:15px;color:var(--mute);font-weight:500;margin-bottom:8px}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.thumbs:empty{display:none}
+.th{position:relative;width:96px;height:96px;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:var(--bg)}
+.th img{width:100%;height:100%;object-fit:contain}
+.th button{position:absolute;top:2px;right:2px;width:30px;height:30px;border-radius:50%;border:0;background:rgb(0 0 0/.6);color:#fff;font-size:17px;cursor:pointer}
+.filebtn{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;font-size:16px;border-style:dashed}
+.filebtn input{display:none}
+.order{background:var(--card);border:2px solid var(--main);border-radius:14px;padding:14px;margin-top:22px}
+.order h2{margin:0 0 4px}
+.order>p{margin:0 0 12px;color:var(--mute);font-size:14px}
+.order label{margin-bottom:10px}
+.req{color:var(--acc)}
+.flist{list-style:none;margin:0 0 8px;padding:0;font-size:15px}
+.flist li{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line);padding:2px 0}
+.flist span{flex:1;overflow-wrap:anywhere}
+.osum{background:var(--soft);border-radius:10px;padding:10px 12px;margin:10px 0;display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:16px}
+.osum dd{margin:0;text-align:right;font-weight:700;white-space:nowrap}
+.osum .b{font-size:19px;font-weight:900}
+.ostat{margin:0 0 10px;padding:9px 12px;border-radius:10px;background:var(--accbg);color:var(--acc);font-size:14px;font-weight:500}
+.ostat:empty{display:none}
+.kakao{display:flex;align-items:center;justify-content:center;width:100%;text-decoration:none;background:#FEE500;border-color:#FEE500;color:#191919;font-size:18px;margin-bottom:8px}
+.kakao:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.credit{margin:28px 0 8px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;color:var(--mute);line-height:1.65;text-align:center}
+.credit p{margin:0 0 10px}
+.credit .mk{font-size:15px;color:var(--ink)}
+.credit .bug{font-size:15px;color:var(--ink)}
+.credit a{color:var(--main);font-weight:700;white-space:nowrap}
+.install{display:flex;align-items:center;gap:8px;background:#FEE500;color:#191919;padding:8px max(4vw,14px);font-size:15px;font-weight:700}
+.install[hidden]{display:none}
+.install span{flex:1}
+.install button{min-height:40px;border:0;border-radius:8px;font:inherit;font-weight:700;cursor:pointer;background:#191919;color:#fff;padding:0 14px}
+.install #installX{background:none;color:#191919;font-size:20px;padding:0 6px}
+.ksteps{margin:0 0 4px;font-size:14px;color:var(--mute);line-height:1.6}
+.badge{display:inline-block;margin-left:6px;padding:0 7px;border-radius:99px;background:var(--okbg);color:var(--ok);font-size:12px;font-weight:700}
+.imgset{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:15px;color:var(--mute);font-weight:500}
+.imgset>span{flex:1}
+.imgset img{width:48px;height:48px;object-fit:contain;border:1px solid var(--line);border-radius:8px;background:#fff}
+.imgset img:not([src]),.imgset img[src=""]{display:none}
+.imgset label{display:inline-flex;align-items:center;margin:0;border:1.5px solid var(--line);border-radius:8px;padding:0 10px;min-height:40px;color:var(--ink);cursor:pointer}
+.imgset input{display:none}
+#sheet .left1 .no{margin:6px 0 0;font-size:14px;color:#444}
+#sheet .who{position:relative}
+#sheet .who .logo{display:block;max-height:60px;max-width:220px;margin:0 0 6px auto}
+#sheet .who .nm{position:relative;display:inline-block;padding-right:6px}
+#sheet .who .stamp{position:absolute;right:-30px;top:50%;transform:translateY(-50%);width:62px;height:62px;object-fit:contain;opacity:.85}
+#sheet .mock{margin-top:22px}
+#sheet .mock p{margin:0 0 6px;font-weight:700}
+#sheet .mock div{display:flex;gap:10px}
+#sheet .mock img{flex:1;max-height:330px;width:100%;object-fit:contain;border:1px solid #ddd}
+#sheet .ship{margin-top:22px;border:1.5px solid #111;padding:12px 14px;line-height:1.9;font-size:15px}
+#sheet .ship b{display:inline-block;width:90px}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <h1 id="ttl"><span id="ttlname">매트 견적</span><small id="ttlsub">매트 크기와 수량을 넣어 주세요</small></h1>
+  <button class="lock ownerOnly" id="settingsBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>설정</button>
+  <button class="lock" id="lock" type="button"></button>
+</div></header>
+
+<div class="install" id="install" hidden><span>홈 화면에 앱으로 설치하면 더 편해요</span><button type="button" id="installBtn">설치</button><button type="button" id="installX" aria-label="닫기">×</button></div>
+<main>
+  <label class="client">업체명 (견적서에 "○○ 귀하"로 들어갑니다)<input id="client" placeholder="예: 한빛골프클럽" autocomplete="off"></label>
+  <p class="qno" id="qno"></p>
+  <div id="rows"></div>
+  <button class="btn add" id="add" type="button">+ 매트 추가</button>
+  <div class="att"><span>시안 이미지 (견적서에 함께 들어갑니다 · 최대 2장)</span>
+    <div class="thumbs" id="mockThumbs"></div>
+    <label class="btn filebtn">+ 시안 이미지 넣기<input type="file" id="mockIn" accept="image/*" multiple></label></div>
+
+  <dl class="tot" id="tot"></dl>
+  <dl class="margin ownerOnly" id="margin"></dl>
+
+  <div class="acts">
+    <button class="btn pri wide" id="share" type="button">견적서 보내기</button>
+    <button class="btn" id="pdf" type="button">PDF 저장</button>
+    <button class="btn" id="print" type="button">인쇄하기</button>
+    <button class="btn" id="copy" type="button">문구 복사</button>
+    <button class="btn" id="reset" type="button">새 견적</button>
+    <button class="btn ownerOnly wide" id="saveQ" type="button">이 견적 기록에 저장</button>
+  </div>
+
+  <section class="ownerOnly order">
+    <h2>로고매트로 바로 발주하기</h2>
+    <p>위 견적 그대로 사입가 8만원 기준 발주서를 만듭니다.</p>
+    <label>배송지 주소 <span class="req">*</span><input class="left" id="oAddr" autocomplete="street-address"></label>
+    <label>수령인 <span class="req">*</span><input class="left" id="oName" autocomplete="name"></label>
+    <label>전화번호 <span class="req">*</span><input class="left" id="oTel" inputmode="tel" autocomplete="tel"></label>
+    <label style="margin-bottom:6px">시안 요청용 파일 (어떤 파일이든)</label>
+    <ul class="flist" id="oList"></ul>
+    <label class="btn filebtn">+ 파일 첨부<input type="file" id="oFiles" multiple></label>
+    <dl class="osum" id="oSum"></dl>
+    <p class="ostat" id="oStat"></p>
+    <button class="btn" id="orderPdf" type="button" style="width:100%;margin-bottom:8px">① 발주서 PDF 저장</button>
+    <a class="btn kakao" id="kakao" href="https://pf.kakao.com/_sLbzV/chat" target="_blank" rel="noopener">② 로고매트 카톡 채널로 발주하기</a>
+    <p class="ksteps">노란 버튼을 누르면 발주 내용이 복사되고 로고매트 채널 대화방이 열립니다. 대화창에 붙여넣고, + 버튼으로 발주서 PDF와 시안 파일을 첨부해 보내세요.</p>
+    <button class="mini" id="order" type="button" style="width:100%;text-decoration:underline">다른 앱으로 보내기 (공유 창)</button>
+  </section>
+
+  <section class="ownerOnly">
+    <h2>최근 견적</h2>
+    <ul class="hist" id="hist"></ul>
+    <details>
+      <summary>할증·마진 계산 기준</summary>
+      <ul>
+        <li>긴 쪽 8,000mm 초과 → 2배</li>
+        <li>긴 쪽 5,000mm 이상: 짧은 쪽 1,200mm 이상 1.8배 / 미만 1.5배</li>
+        <li>긴 쪽 2,500mm 이상 또는 짧은 쪽 1,300mm 이상 → 1.3배</li>
+        <li>판매 단가 = ㎡ × 헤베가 × 할증, 천 원 단위 올림</li>
+        <li>사입가 = ㎡ × 80,000원 × 할증 (엑셀과 동일)</li>
+        <li>마진 = 판매 금액 − 사입가 (헤베당 마진 = 헤베가 − 8만원)</li>
+        <li>택배비: ㎡당 4kg · 10kg 미만 6,000원 · 10kg 이상은 10kg 단위 반올림, 10kg당 8,000원 (매트 줄마다 계산)</li>
+      </ul>
+    </details>
+  </section>
+  <footer class="ownerOnly credit">
+    <p class="mk">이 앱은 <b>로고매트</b>(logomat.kr)가 만들었습니다.</p>
+    <p>ⓒ 2026 로고매트. All rights reserved.<br>이 앱의 화면 구성, 계산 방식, 소스코드에 대한 권리는 로고매트에 있습니다. 허락 없이 복제·배포·수정하거나 다른 곳에서 사용하면 저작권법 등 관련 법령에 따라 민·형사상 책임을 질 수 있습니다.</p>
+    <p class="bug">오류를 발견하시면 연락 주세요<br><b>이기연 과장</b> · <a href="tel:01050502114">010-5050-2114</a></p>
+  </footer>
+</main>
+
+<div class="bar"><div class="in">
+  <div class="t"><small>합계 (부가세·택배비 포함)</small><strong id="grand">0원</strong></div>
+  <button id="share2" type="button">보내기</button>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<div class="modal" id="pinModal" role="dialog" aria-modal="true" aria-labelledby="pinT"><div class="sheetbox">
+  <h3 id="pinT">사장님 모드</h3>
+  <p id="pinP">비밀번호 4자리를 입력하세요.</p>
+  <input class="pin" id="pinIn" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
+  <input class="pin" id="pinIn2" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="한 번 더" style="margin-top:8px;display:none">
+  <p class="err" id="pinErr"></p>
+  <div class="mrow"><button class="btn" id="pinCancel" type="button">취소</button><button class="btn pri" id="pinOk" type="button">확인</button></div>
+</div></div>
+
+<div class="modal" id="setModal" role="dialog" aria-modal="true" aria-labelledby="setT"><div class="sheetbox">
+  <h3 id="setT">견적서 정보 설정</h3>
+  <p>견적서 아래에 들어갑니다. 비워 둔 칸은 표시하지 않습니다.</p>
+  <label>상호 (고객 화면 맨 위와 견적서에 표시)<input id="sName" placeholder="예: 한빛매트"></label>
+  <label>품목명 (견적서 품목 칸)<input id="sItem" placeholder="예: 로고매트"></label>
+  <label>홈페이지·주소 (선택)<input id="sWeb" placeholder="예: hanbitmat.co.kr"></label>
+  <label>사업자번호<input id="sBiz" inputmode="numeric"></label>
+  <label>전화번호<input id="sTel" inputmode="tel"></label>
+  <label>입금 계좌<input id="sAcc" placeholder="예: 국민은행 000-00-0000 (예금주)"></label>
+  <label>견적 유효기간 (일)<input id="sValid" inputmode="numeric"></label>
+  <div class="imgset"><span>로고 이미지</span><img id="sLogoP" alt=""><label>선택<input type="file" id="sLogo" accept="image/*"></label><button class="mini" id="sLogoX" type="button">삭제</button></div>
+  <div class="imgset"><span>직인(도장) 이미지</span><img id="sStampP" alt=""><label>선택<input type="file" id="sStamp" accept="image/*"></label><button class="mini" id="sStampX" type="button">삭제</button></div>
+  <label>사장님 비밀번호 변경 (4자리, 비우면 유지)<input id="sPin" type="password" inputmode="numeric" maxlength="4"></label>
+  <p class="err" id="setErr"></p>
+  <div class="mrow"><button class="btn" id="setCancel" type="button">닫기</button><button class="btn pri" id="setOk" type="button">저장</button></div>
+</div></div>
+
+<div id="sheet" aria-hidden="true"></div>
+
+<script>
+{
+const COST=80000, DEF_HEBE=120000, CHIPS=[120000,140000,160000];
+const K={state:'logomat-v4-state',set:'logomat-v4-settings',hist:'logomat-v4-history'};
+const $=id=>document.getElementById(id);
+const won=n=>Math.round(n).toLocaleString('ko-KR')+'원';
+const man=n=>(n/10000).toLocaleString('ko-KR',{maximumFractionDigits:1})+'만';
+const num=s=>parseInt(String(s).replace(/[^0-9]/g,''),10)||0;
+const fmt=n=>n?n.toLocaleString('ko-KR'):'';
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d;}catch(e){return d;}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}};
+
+// ── 계산 (엑셀 공식)
+function m10(w,h){const mx=Math.max(w,h),mn=Math.min(w,h);
+  if(mx>8000)return 20; if(mx>=5000)return mn>=1200?18:15; if(mx>=2500||mn>=1300)return 13; return 10;}
+const unitOf=(w,h,hebe,m)=>Math.ceil(w*h*hebe*m/1e10)*1000;
+function calc(r){
+  if(!r.w||!r.h||!r.hebe||!r.qty) return null;
+  const m=m10(r.w,r.h), unit=unitOf(r.w,r.h,r.hebe,m), amt=unit*r.qty;
+  const cost=r.w*r.h*COST*m/1e7*r.qty;                 // 사입가 (할증 포함, 엑셀 M·N열)
+  const kg=r.w*r.h*r.qty*4/1e6;                      // 무게 (㎡당 4kg)
+  const ship=kg<10?6000:Math.round(kg/10)*10/10*8000; // 10kg 미만 6,000원, 이상은 10kg 단위 반올림×8,000원
+  return {m,unit,amt,cost,margin:amt-cost,area:r.w*r.h/1e6,ship,tip:tipOf(r,m,unit)};
+}
+// 가까운 할증 경계 (200mm 이내로 줄이면 할증이 내려가는 경우)
+function tipOf(r,m,unit){
+  if(m===10) return null;
+  let best=null;
+  for(const key of ['w','h']) for(const v of [8000,4999,2499,1299,1199]){
+    if(v>=r[key]||r[key]-v>200) continue;
+    const n={...r,[key]:v}, nm=m10(n.w,n.h); if(nm>=m) continue;
+    const cut=r[key]-v; if(!best||cut<best.cut) best={key,v,cut,nm,save:unit-unitOf(n.w,n.h,r.hebe,nm)};
+  }
+  return best;
+}
+
+// ── 상태
+let S=load(K.state,null); if(!S||!Array.isArray(S.rows)||!S.rows.length) S={client:'',rows:[blank()]};
+S.mock=S.mock||[];S.order=S.order||{addr:'',name:'',tel:''};S.no=S.no||'';
+let SET=Object.assign({name:'',item:'로고매트',web:'',biz:'',tel:'',acc:'',valid:14,pin:''},load(K.set,{}));
+let H=load(K.hist,[]); if(!Array.isArray(H)) H=[];
+let owner=false;
+const mgText=h=>h?`㎡당 마진 ${((h-COST)/10000).toLocaleString('ko-KR',{maximumFractionDigits:1})}만원`:'';
+function blank(h){return {w:0,h:0,hebe:h||DEF_HEBE,qty:1};}
+const save=()=>store(K.state,S);
+
+// ── 화면
+const $rows=$('rows');
+function renderRows(){
+  $rows.innerHTML=S.rows.map((r,i)=>`
+  <section class="row" data-i="${i}">
+    <div class="rhead"><b>매트 ${i+1}</b>
+      ${owner?`<button class="mini" type="button" data-act="dup">복제</button>`:''}
+      ${S.rows.length>1?`<button class="mini" type="button" data-act="del">삭제</button>`:''}</div>
+    <div class="grid">
+      <label>가로 (mm)<input id="w${i}" data-k="w" inputmode="numeric" value="${fmt(r.w)}" placeholder="0"></label>
+      <label>세로 (mm)<input id="h${i}" data-k="h" inputmode="numeric" value="${fmt(r.h)}" placeholder="0"></label>
+    </div>
+    ${owner?`<div class="hebe"><label>헤베가 (원/㎡) <span style="color:var(--ok);font-weight:700">· 사입가 8만원 고정</span> <span class="mgl" id="mg${i}">${mgText(r.hebe)}</span></label><div class="chips">
+      ${CHIPS.map(c=>`<button class="chip${r.hebe===c?' on':''}" type="button" data-act="hebe" data-v="${c}">${c/10000}만</button>`).join('')}
+      <span class="chip inp"><input data-k="hebe" inputmode="numeric" aria-label="헤베가 직접 입력" value="${fmt(r.hebe)}"></span></div></div>`:''}
+    <label style="margin-top:10px">수량 (장)</label>
+    <div class="qty"><button class="step" type="button" data-act="minus" aria-label="수량 빼기">−</button>
+      <input id="q${i}" data-k="qty" inputmode="numeric" value="${fmt(r.qty)}" aria-label="수량">
+      <button class="step" type="button" data-act="plus" aria-label="수량 더하기">+</button></div>
+    <div id="o${i}"></div>
+  </section>`).join('');
+  update();
+}
+
+function rowOut(i){
+  const r=S.rows[i], c=calc(r), el=$('o'+i); if(!el) return;
+  if(!c){el.innerHTML='<div class="hint">가로·세로를 입력하면 가격이 나옵니다.</div>';return;}
+  if(!owner){
+    const tag=c.m>10?'<span class="tag">대형 사이즈 (할증 포함)</span>':'<span class="tag none">기본 사이즈 · 할증 없음</span>';
+    el.innerHTML=`<dl class="out"><dt>사이즈</dt><dd>${tag}</dd>
+      <dt>1장 가격</dt><dd>${won(c.unit)}</dd><dt>금액 (${r.qty}장)</dt><dd>${won(c.amt)}</dd></dl>`;
+    return;
+  }
+  const tag=c.m>10?`<span class="tag">할증 ${c.m/10}배</span>`:'<span class="tag none">할증 없음</span>';
+  const t=c.tip?`<div class="tip">${c.tip.key==='w'?'가로':'세로'}를 ${c.tip.v.toLocaleString()}mm로 줄이면 ${c.tip.nm>10?'할증 '+c.tip.nm/10+'배':'할증 없음'} (장당 −${won(c.tip.save)})</div>`:'';
+  el.innerHTML=`<dl class="out"><dt>할증</dt><dd>${tag}</dd>${t}
+    <dt>면적</dt><dd>${c.area.toLocaleString('ko-KR',{maximumFractionDigits:2})}㎡</dd>
+    <dt>판매 단가</dt><dd>${won(c.unit)}</dd><dt>금액 (${r.qty}장)</dt><dd>${won(c.amt)}</dd>
+    <div class="sep"></div>
+    <dt>사입가</dt><dd>${won(c.cost)}</dd>
+    <dt>헤베당 마진</dt><dd class="mg">${man(r.hebe-COST)}${c.m>10?' × '+c.m/10:''}</dd>
+    <dt class="mg">마진 (장당 ${won(c.margin/r.qty)})</dt><dd class="mg">${won(c.margin)}</dd></dl>`;
+}
+
+function totals(){
+  let supply=0,ship=0,cost=0;const items=[];
+  S.rows.forEach(r=>{const c=calc(r);if(c){supply+=c.amt;ship+=c.ship;cost+=c.cost;items.push({r,c});}});
+  const sub=supply+ship,vat=Math.round(sub*0.1);
+  return {items,supply,ship,cost,margin:supply-cost,sub,vat,grand:sub+vat};
+}
+
+function update(){
+  S.rows.forEach((_,i)=>rowOut(i));
+  renderOrderSum();
+  const t=totals();
+  $('grand').textContent=won(t.grand);
+  $('tot').innerHTML=`<div><dt>매트 금액</dt><dd>${won(t.supply)}</dd></div>
+    <div><dt>재판비</dt><dd class="free">무료</dd></div>
+    <div><dt>택배비</dt><dd>${won(t.ship)}</dd></div>
+    <div><dt>부가세 (10%)</dt><dd>${won(t.vat)}</dd></div>
+    <div class="g"><dt>합계</dt><dd>${won(t.grand)}</dd></div>`;
+  $('margin').innerHTML=`<dt>사입가 합계</dt><dd>${won(t.cost)}</dd>
+    <dt class="big">총 마진</dt><dd class="big">${won(t.margin)}</dd>
+    <p>택배비·부가세 제외, 매트 금액 기준 · 고객용 화면과 견적서에는 나오지 않습니다</p>`;
+}
+
+function setMode(on){
+  owner=on; document.body.classList.toggle('owner',on);
+  $('lock').innerHTML=on
+    ?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>잠그기'
+    :'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></svg>사장님';
+  $('ttlsub').textContent=on?'사장님 모드 · 원가와 마진 표시 중':'매트 크기와 수량을 넣어 주세요';
+  renderRows(); renderHist();
+}
+
+// ── 입력 이벤트
+$('client').value=S.client||'';
+$('client').addEventListener('input',e=>{S.client=e.target.value;save();});
+$rows.addEventListener('input',e=>{
+  const inp=e.target,k=inp.dataset.k;if(!k)return;
+  const i=+inp.closest('.row').dataset.i,v=num(inp.value);
+  S.rows[i][k]=v; inp.value=fmt(v);
+  if(k==='hebe'){const g=$('mg'+i);if(g)g.textContent=mgText(v);}
+  if(k==='hebe') inp.closest('.row').querySelectorAll('.chip[data-v]').forEach(b=>b.classList.toggle('on',+b.dataset.v===v));
+  save(); update();
+});
+$rows.addEventListener('focusin',e=>{if(e.target.tagName==='INPUT')setTimeout(()=>e.target.select(),0);});
+$rows.addEventListener('click',e=>{
+  const b=e.target.closest('button[data-act]');if(!b)return;
+  const i=+b.closest('.row').dataset.i,r=S.rows[i],a=b.dataset.act;
+  if(a==='del'){S.rows.splice(i,1);}
+  else if(a==='dup'){S.rows.splice(i+1,0,{...r});toast(`매트 ${i+1}을 복제했습니다`);}
+  else if(a==='hebe'){r.hebe=+b.dataset.v;}
+  else if(a==='plus'){r.qty=(r.qty||0)+1;}
+  else if(a==='minus'){r.qty=Math.max(1,(r.qty||1)-1);}
+  save();
+  if(a==='plus'||a==='minus'){$('q'+i).value=fmt(r.qty);update();}
+  else renderRows();
+});
+$('add').addEventListener('click',()=>{
+  const last=S.rows[S.rows.length-1];S.rows.push(blank(last&&last.hebe));save();renderRows();
+  const el=$('w'+(S.rows.length-1));if(el){el.scrollIntoView({block:'center'});el.focus();}
+});
+$('reset').addEventListener('click',()=>{newQuote({client:'',rows:[blank()]});toast('새 견적을 시작합니다');});
+
+let tt;const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2800);};
+
+// ── 잠금
+let pinStep='enter',firstRun=false;
+function openPin(){
+  pinStep=SET.pin?'enter':'new';
+  $('pinP').textContent=SET.pin?'비밀번호 4자리를 입력하세요.':'처음이시네요. 사장님 모드에 쓸 비밀번호 4자리를 정하세요.';
+  $('pinIn2').style.display=SET.pin?'none':'block';
+  $('pinIn').value='';$('pinIn2').value='';$('pinErr').textContent='';
+  $('pinModal').classList.add('on');setTimeout(()=>$('pinIn').focus(),50);
+}
+function pinOk(){
+  const a=$('pinIn').value.replace(/\D/g,''),b=$('pinIn2').value.replace(/\D/g,'');
+  if(a.length!==4){$('pinErr').textContent='숫자 4자리를 입력하세요';return;}
+  if(pinStep==='new'){if(a!==b){$('pinErr').textContent='두 번 입력한 번호가 다릅니다';return;}SET.pin=a;store(K.set,SET);firstRun=!SET.name;}
+  else if(a!==SET.pin){$('pinErr').textContent='비밀번호가 맞지 않습니다';$('pinIn').value='';return;}
+  $('pinModal').classList.remove('on');setMode(true);
+  if(firstRun){firstRun=false;openSettings();$('setErr').textContent='먼저 상호를 넣어 주세요. 견적서에 들어갑니다.';}
+}
+$('lock').addEventListener('click',()=>{if(owner){setMode(false);toast('고객 화면으로 돌아왔습니다');}else openPin();});
+$('pinOk').addEventListener('click',pinOk);
+$('pinCancel').addEventListener('click',()=>$('pinModal').classList.remove('on'));
+$('pinIn').addEventListener('input',e=>{if(pinStep==='enter'&&e.target.value.length===4)pinOk();});
+$('pinIn2').addEventListener('keydown',e=>{if(e.key==='Enter')pinOk();});
+
+// ── 설정
+function openSettings(){
+  pLogo=SET.logo||'';pStamp=SET.stamp||'';$('sLogoP').src=pLogo;$('sStampP').src=pStamp;$('sName').value=SET.name;$('sItem').value=SET.item||'';$('sWeb').value=SET.web||'';$('sBiz').value=SET.biz;$('sTel').value=SET.tel;$('sAcc').value=SET.acc;$('sValid').value=SET.valid||'';$('sPin').value='';$('setErr').textContent='';
+  $('setModal').classList.add('on');setTimeout(()=>$('sName').focus(),50);
+}
+$('settingsBtn').addEventListener('click',openSettings);
+$('setCancel').addEventListener('click',()=>$('setModal').classList.remove('on'));
+$('setOk').addEventListener('click',()=>{
+  const p=$('sPin').value.replace(/\D/g,'');
+  if(p&&p.length!==4){$('setErr').textContent='비밀번호는 숫자 4자리입니다';return;}
+  Object.assign(SET,{name:$('sName').value.trim(),item:$('sItem').value.trim()||'로고매트',web:$('sWeb').value.trim(),biz:$('sBiz').value.trim(),tel:$('sTel').value.trim(),acc:$('sAcc').value.trim(),valid:num($('sValid').value)});
+  if(p)SET.pin=p; SET.logo=pLogo; SET.stamp=pStamp; store(K.set,SET); brand(); $('setModal').classList.remove('on'); toast('설정을 저장했습니다');
+});
+for(const m of ['pinModal','setModal'])$(m).addEventListener('click',e=>{if(e.target.id===m)$(m).classList.remove('on');});
+
+// ── 이미지 줄이기
+async function shrink(file,max,type){
+  const url=URL.createObjectURL(file),img=new Image();
+  try{await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src=url;});}finally{setTimeout(()=>URL.revokeObjectURL(url),1000);}
+  const k=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');
+  c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);
+  const x=c.getContext('2d');if(type==='image/jpeg'){x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);}
+  x.drawImage(img,0,0,c.width,c.height);return c.toDataURL(type,0.85);
+}
+let pLogo='',pStamp='';
+for(const [inp,prev,key,x] of [['sLogo','sLogoP','logo','sLogoX'],['sStamp','sStampP','stamp','sStampX']]){
+  $(inp).addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+    try{const d=await shrink(f,500,'image/png');if(key==='logo')pLogo=d;else pStamp=d;$(prev).src=d;}catch(err){$('setErr').textContent='이미지를 읽지 못했어요';}});
+  $(x).addEventListener('click',()=>{if(key==='logo')pLogo='';else pStamp='';$(prev).removeAttribute('src');});
+}
+
+// ── 시안 이미지
+function renderMock(){
+  $('mockThumbs').innerHTML=S.mock.map((d,i)=>`<div class="th"><img src="${d}" alt="시안 ${i+1}"><button type="button" data-mx="${i}" aria-label="시안 ${i+1} 빼기">×</button></div>`).join('');
+}
+$('mockIn').addEventListener('change',async e=>{
+  const fs=[...e.target.files];e.target.value='';
+  for(const f of fs){if(S.mock.length>=2){toast('시안 이미지는 2장까지 넣을 수 있어요');break;}
+    try{S.mock.push(await shrink(f,1400,'image/jpeg'));}catch(err){toast('이미지를 읽지 못했어요');}}
+  save();renderMock();
+});
+$('mockThumbs').addEventListener('click',e=>{const b=e.target.closest('[data-mx]');if(!b)return;S.mock.splice(+b.dataset.mx,1);save();renderMock();});
+
+// ── 견적번호
+const today=()=>{const d=new Date();return `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`;};
+const stamp=()=>today().replace(/\./g,'');
+function showNo(){$('qno').textContent=S.no?`견적번호 ${S.no}`:'';}
+function issueNo(){
+  if(S.no)return S.no;
+  const d=stamp(),c=load('logomat-v4-seq',{});const n=c.d===d?(c.n||0)+1:1;
+  store('logomat-v4-seq',{d,n});S.no=`${d}-${String(n).padStart(2,'0')}`;save();showNo();return S.no;
+}
+function newQuote(q){
+  S={client:q.client||'',rows:q.rows,mock:[],order:q.order?{...q.order}:{addr:'',name:'',tel:''},no:q.no||'',orderCount:q.orderCount||0,orderedAt:q.orderedAt||'',files:q.files||[]};
+  oFiles=[];$('client').value=S.client;fillOrderInputs();save();renderRows();renderMock();renderFiles();showNo();renderOrderStat();
+}
+
+// ── 견적 기록
+function record(silent){
+  const t=totals();if(!t.items.length)return;
+  const snap=JSON.stringify(S.rows);
+  const same=H.findIndex(h=>(S.no&&h.no===S.no)||(h.client===S.client&&JSON.stringify(h.rows)===snap));
+  const prevE=same>=0?H.splice(same,1)[0]:null;
+  const prev=prevE;
+  H.unshift({date:prev&&prev.date||today(),no:S.no,client:S.client,rows:JSON.parse(snap),grand:t.grand,margin:t.margin,order:{...S.order},orderCount:S.orderCount||0,orderedAt:S.orderedAt||'',files:S.files||[]});
+  H=H.slice(0,30);store(K.hist,H);renderHist();
+  if(!silent)toast('견적을 기록에 저장했습니다');
+}
+function renderHist(){
+  if(!owner)return;
+  $('hist').innerHTML=H.length?H.map((h,i)=>`<li><button class="load" type="button" data-i="${i}">
+    <span><small>${esc(h.date)}${h.no?' · '+esc(h.no):''} · 매트 ${h.rows.length}종</small>${esc(h.client||'업체명 없음')}${h.orderCount?`<span class="badge">${h.orderCount>1?'수정 발주 '+(h.orderCount-1)+'회':'발주 완료'}</span>`:''}</span>
+    <span style="text-align:right"><b>${won(h.grand)}</b><small>마진 ${won(h.margin)}</small></span></button>
+    <button class="mini" type="button" data-rm="${i}" aria-label="기록 삭제">×</button></li>`).join('')
+    :'<li class="empty" style="border:0;background:none">견적을 보내거나 저장하면 여기에 쌓입니다.</li>';
+}
+$('hist').addEventListener('click',e=>{
+  const rm=e.target.closest('[data-rm]');if(rm){H.splice(+rm.dataset.rm,1);store(K.hist,H);renderHist();return;}
+  const ld=e.target.closest('.load');if(!ld)return;
+  const h=H[+ld.dataset.i];newQuote({...h,rows:JSON.parse(JSON.stringify(h.rows))});
+  window.scrollTo({top:0,behavior:'smooth'});toast('견적을 불러왔습니다');
+});
+$('saveQ').addEventListener('click',()=>{if(ready()){issueNo();record(false);}});
+
+// ── 견적서
+const clean=x=>String(x||'').replace(/[\\/:*?"<>|]/g,'');
+const fileName=(kind)=>kind==='order'
+  ?`발주서_${SET.name?clean(SET.name)+'_':''}${S.no||stamp()}.pdf`
+  :`${S.client?clean(S.client)+'_':''}${SET.name?clean(SET.name)+'_':''}견적서_${S.no||stamp()}.pdf`;
+function ready(){const t=totals();if(!t.items.length){toast('먼저 크기를 입력해 주세요');return null;}return t;}
+function quoteText(t){
+  const L=[`[${SET.name?SET.name+' ':''}견적서]${S.client?' '+S.client+' 귀하':''}`];
+  if(S.no)L.push(`견적번호 ${S.no}`);L.push('');
+  t.items.forEach(({r,c},n)=>L.push(`${n+1}. ${r.w.toLocaleString()}×${r.h.toLocaleString()}mm  ${won(c.unit)} × ${r.qty}장 = ${won(c.amt)}`));
+  L.push('','재판비: 무료',`택배비: ${won(t.ship)}`,`부가세: ${won(t.vat)}`,`합계(부가세·택배비 포함): ${won(t.grand)}`);
+  if(SET.acc)L.push('',`입금 계좌: ${SET.acc}`);
+  if(SET.tel)L.push(`문의: ${SET.tel}`);
+  return L.join('\n');
+}
+function whoBlock(dateLabel){
+  const lines=[SET.name&&`<span class="nm"><b>${esc(SET.name)}</b>${SET.stamp?`<img class="stamp" src="${SET.stamp}" alt="">`:''}</span>`,SET.biz&&`사업자번호 ${esc(SET.biz)}`,SET.tel&&`전화 ${esc(SET.tel)}`,SET.web&&esc(SET.web),`${dateLabel} ${today()}`].filter(Boolean).join('<br>');
+  return `<div class="who">${SET.logo?`<img class="logo" src="${SET.logo}" alt="">`:''}${lines}</div>`;
+}
+function fillSheet(t){
+  const rowsH=t.items.map(({r,c},n)=>`<tr><td class="c">${n+1}</td><td class="l">${esc(SET.item||'로고매트')} ${r.w.toLocaleString()} × ${r.h.toLocaleString()} mm</td><td>${c.unit.toLocaleString()}</td><td class="c">${r.qty}</td><td>${c.amt.toLocaleString()}</td></tr>`).join('');
+  const info=[SET.acc&&`입금 계좌: ${esc(SET.acc)}`,SET.valid&&`견적 유효기간: 견적일로부터 ${SET.valid}일`].filter(Boolean).join('<br>');
+  $('sheet').innerHTML=`
+    <div class="sh"><div class="left1"><h1>견적서</h1>${S.no?`<p class="no">견적번호 ${esc(S.no)}</p>`:''}</div>${whoBlock('견적일')}</div>
+    ${S.client?`<p class="to">${esc(S.client)} 귀하</p>`:''}
+    <table><tr><th class="c">No</th><th class="l">품목 · 규격</th><th>단가</th><th class="c">수량</th><th>금액</th></tr>
+      ${rowsH}
+      <tr><td></td><td class="l">재판비</td><td></td><td></td><td>무료</td></tr>
+      <tr><td></td><td class="l">택배비</td><td></td><td></td><td>${t.ship.toLocaleString()}</td></tr></table>
+    <div class="tot2"><div><span>공급가액</span><b>${won(t.sub)}</b></div><div><span>부가세 (10%)</span><b>${won(t.vat)}</b></div>
+      <div class="g"><span>합계</span><span>${won(t.grand)}</span></div></div>
+    ${info?`<div class="info">${info}</div>`:''}
+    ${S.mock.length?`<div class="mock"><p>시안</p><div>${S.mock.map(d=>`<img src="${d}" alt="">`).join('')}</div></div>`:''}
+    <p class="note">합계는 부가세와 택배비를 포함한 금액입니다. 단위: 원</p>`;
+}
+
+// ── 발주서
+let oFiles=[];
+function fillOrderInputs(){$('oAddr').value=S.order.addr;$('oName').value=S.order.name;$('oTel').value=S.order.tel;}
+for(const [id,k] of [['oAddr','addr'],['oName','name'],['oTel','tel']])$(id).addEventListener('input',e=>{S.order[k]=e.target.value;save();});
+function renderFiles(){
+  $('oList').innerHTML=oFiles.map((f,i)=>`<li><span>${esc(f.name)} <small style="color:var(--mute)">(${Math.max(1,Math.round(f.size/1024)).toLocaleString()}KB)</small></span><button class="mini" type="button" data-fx="${i}" aria-label="파일 빼기">×</button></li>`).join('');
+}
+$('oFiles').addEventListener('change',e=>{oFiles.push(...e.target.files);e.target.value='';renderFiles();});
+$('oList').addEventListener('click',e=>{const b=e.target.closest('[data-fx]');if(!b)return;oFiles.splice(+b.dataset.fx,1);renderFiles();});
+function orderCalc(t){
+  const items=t.items.map(({r,c})=>{const cu=Math.round(r.w*r.h*COST*c.m/1e7);return {r,c,cu,ca:cu*r.qty};});
+  const supply=items.reduce((a,x)=>a+x.ca,0),sub=supply+t.ship,vat=Math.round(sub*0.1);
+  return {items,supply,ship:t.ship,sub,vat,total:sub+vat};
+}
+function renderOrderSum(){
+  const t=totals();if(!$('oSum'))return;
+  if(!t.items.length){$('oSum').innerHTML='<dt>견적을 먼저 입력하세요</dt><dd></dd>';return;}
+  const o=orderCalc(t);
+  $('oSum').innerHTML=`<dt>사입가 (8만원 기준)</dt><dd>${won(o.supply)}</dd><dt>택배비</dt><dd>${won(o.ship)}</dd><dt>부가세</dt><dd>${won(o.vat)}</dd><dt class="b">발주 금액</dt><dd class="b">${won(o.total)}</dd>`;
+}
+function orderText(t,o){
+  const L=[`[${S.orderCount?'수정 발주서 '+S.orderCount+'차':'발주서'}] ${SET.name||'(상호 미입력)'}`,`발주번호 ${S.no} · ${today()}`,''];
+  o.items.forEach(({r,c,cu,ca},n)=>L.push(`${n+1}. ${r.w.toLocaleString()}×${r.h.toLocaleString()}mm${c.m>10?' (할증 '+c.m/10+'배)':''}  ${won(cu)} × ${r.qty}장 = ${won(ca)}`));
+  L.push('',`사입가: ${won(o.supply)}`,`택배비: ${won(o.ship)}`,`부가세: ${won(o.vat)}`,`발주 금액: ${won(o.total)}`,'',
+    `●배송지주소: ${S.order.addr}`,`●수령인: ${S.order.name}`,`●전화번호: ${S.order.tel}`,
+    `●시안요청용 파일: ${oFiles.length?oFiles.map(f=>f.name).join(', '):'없음'}`);
+  if(S.client)L.push(`●현장(고객): ${S.client}`);
+  if(SET.tel)L.push(`●발주처 연락처: ${SET.tel}`);
+  return L.join('\n');
+}
+function fillOrder(t){
+  const o=orderCalc(t);
+  const rowsH=o.items.map(({r,c,cu,ca},n)=>`<tr><td class="c">${n+1}</td><td class="l">${r.w.toLocaleString()} × ${r.h.toLocaleString()} mm</td><td class="c">${c.m>10?c.m/10+'배':'-'}</td><td>${cu.toLocaleString()}</td><td class="c">${r.qty}</td><td>${ca.toLocaleString()}</td></tr>`).join('');
+  $('sheet').innerHTML=`
+    <div class="sh"><div class="left1"><h1>발주서</h1><p class="no">발주번호 ${esc(S.no)}${S.orderCount?` · <b style="color:#c9481f">수정 ${S.orderCount}차 (최초 발주 ${esc(S.orderedAt)})</b>`:''}</p></div>${whoBlock('발주일')}</div>
+    <table><tr><th class="c">No</th><th class="l">규격</th><th class="c">할증</th><th>사입단가</th><th class="c">수량</th><th>금액</th></tr>
+      ${rowsH}<tr><td></td><td class="l">택배비</td><td></td><td></td><td></td><td>${o.ship.toLocaleString()}</td></tr></table>
+    <div class="tot2"><div><span>공급가액</span><b>${won(o.sub)}</b></div><div><span>부가세 (10%)</span><b>${won(o.vat)}</b></div>
+      <div class="g"><span>발주 금액</span><span>${won(o.total)}</span></div></div>
+    <div class="ship"><b>배송지 주소</b>${esc(S.order.addr)}<br><b>수령인</b>${esc(S.order.name)}<br><b>전화번호</b>${esc(S.order.tel)}<br>
+      <b>시안 파일</b>${oFiles.length?oFiles.map(f=>esc(f.name)).join(', '):'없음'}${S.client?`<br><b>현장</b>${esc(S.client)}`:''}</div>
+    ${S.mock.length?`<div class="mock"><p>시안</p><div>${S.mock.map(d=>`<img src="${d}" alt="">`).join('')}</div></div>`:''}
+    <p class="note">사입가는 헤베당 80,000원 × 할증 기준입니다. 단위: 원</p>`;
+  return o;
+}
+async function doOrder(){
+  const t=ready();if(!t)return;
+  const miss=[['oAddr','배송지 주소'],['oName','수령인'],['oTel','전화번호']].filter(([id])=>!$(id).value.trim());
+  if(miss.length){toast(`${miss.map(m=>m[1]).join(', ')}을(를) 입력해 주세요`);$(miss[0][0]).focus();return;}
+  issueNo();record(true);
+  const o=orderCalc(t),text=orderText(t,o);
+  if(!navigator.share){if(await copyRaw(text,'공유 창을 쓸 수 없어 발주 내용을 복사했어요'))markOrdered();return;}
+  busy(true);let skipped=[];
+  try{
+    const data={title:'발주서 '+S.no,text};
+    try{
+      const pdf=new File([await makePdf(t,'order')],fileName('order'),{type:'application/pdf'});
+      let files=[pdf,...oFiles];
+      if(navigator.canShare&&!navigator.canShare({files})){
+        files=[pdf].concat(oFiles.filter(f=>{const ok=navigator.canShare({files:[f]});if(!ok)skipped.push(f.name);return ok;}));
+        if(!navigator.canShare({files})){files=[pdf];}
+      }
+      if(navigator.canShare&&navigator.canShare({files}))data.files=files;
+    }catch(e){}
+    await navigator.share(data);markOrdered();
+    if(skipped.length)toast(`이 파일은 따로 보내 주세요: ${skipped.join(', ')}`);
+  }catch(e){if(!(e&&e.name==='AbortError')&&await copyRaw(text,'이 화면에선 공유 창이 막혀 있어 발주 내용을 복사했어요'))markOrdered();}
+  finally{busy(false);}
+}
+$('order').addEventListener('click',doOrder);
+$('kakao').addEventListener('click',e=>{
+  const t=totals();
+  if(!t.items.length){e.preventDefault();toast('먼저 크기를 입력해 주세요');return;}
+  const miss=[['oAddr','배송지 주소'],['oName','수령인'],['oTel','전화번호']].filter(([id])=>!$(id).value.trim());
+  if(miss.length){e.preventDefault();toast(`${miss.map(m=>m[1]).join(', ')}을(를) 입력해 주세요`);$(miss[0][0]).focus();return;}
+  issueNo();
+  const text=orderText(t,orderCalc(t));
+  try{navigator.clipboard.writeText(text).then(()=>toast('발주 내용을 복사했어요. 채널 대화창에 붙여넣으세요'),()=>toast('복사가 막혀 있어요. 문구를 직접 입력해 주세요'));}catch(err){}
+  markOrdered();
+});
+function markOrdered(){
+  if(!S.orderedAt)S.orderedAt=today();
+  S.orderCount=(S.orderCount||0)+1;S.files=oFiles.map(f=>f.name);save();record(true);renderOrderStat();
+}
+function renderOrderStat(){
+  const n=S.orderCount||0;
+  $('oStat').textContent=n?`${S.orderedAt}에 발주한 견적입니다${n>1?` (수정 ${n-1}회)`:''}. 고쳐서 다시 보내면 "수정 발주서 ${n}차"로 나갑니다.${S.files&&S.files.length?` 지난번 첨부: ${S.files.join(', ')}`:''}`:'';
+  $('kakao').textContent=n?'② 로고매트 카톡 채널로 수정 발주':'② 로고매트 카톡 채널로 발주하기';
+}
+$('orderPdf').addEventListener('click',async()=>{
+  const t=ready();if(!t)return;issueNo();busy(true);
+  try{const blob=await makePdf(t,'order');
+    if(dl){try{await dl.save({filename:fileName('order'),data:blob});toast('발주서 PDF를 저장했습니다');}catch(e){if(e&&e.code!=='declined')toast('PDF 저장이 막혀 있어요');}}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fileName('order');document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('발주서 PDF를 저장했습니다');}
+  }catch(e){toast('PDF를 만들지 못했어요. 인터넷 연결을 확인해 주세요');}
+  finally{busy(false);}
+});
+
+// ── PDF·인쇄·공유
+const loadJs=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s);});
+let libs=null;
+const getLibs=()=>libs||(libs=Promise.all([
+  loadJs('vendor/html2canvas.min.js'),
+  loadJs('vendor/jspdf.umd.min.js')]).catch(e=>{libs=null;throw e;}));
+async function makePdf(t,kind){
+  if(kind==='order')fillOrder(t);else fillSheet(t);
+  await getLibs();try{await document.fonts.ready;}catch(e){}
+  await Promise.all([...$('sheet').querySelectorAll('img')].map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r;})));
+  const canvas=await html2canvas($('sheet'),{scale:2,backgroundColor:'#ffffff'});
+  const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4'});
+  const W=210,Hh=297,ih=canvas.height*W/canvas.width,img=canvas.toDataURL('image/jpeg',0.92);
+  let y=0;pdf.addImage(img,'JPEG',0,0,W,ih);
+  while(ih+y>Hh+1){y-=Hh;pdf.addPage();pdf.addImage(img,'JPEG',0,y,W,ih);}
+  return pdf.output('blob');
+}
+function busy(on){for(const id of ['share','share2','pdf','print','order','orderPdf'])$(id).disabled=on;}
+async function copyRaw(txt,msg){try{await navigator.clipboard.writeText(txt);toast(msg);return true;}catch(e){toast('복사가 막혀 있어요');return false;}}
+const copyText=(t,msg)=>copyRaw(quoteText(t),msg||'견적 문구를 복사했습니다');
+async function doShare(){
+  const t=ready();if(!t)return; issueNo();record(true);
+  if(!navigator.share){await copyText(t,'공유 창을 쓸 수 없어 견적 문구를 복사했어요');return;}
+  busy(true);
+  try{
+    let data={title:(SET.name?SET.name+' ':'')+'견적서',text:quoteText(t)};
+    try{const f=new File([await makePdf(t)],fileName(),{type:'application/pdf'});
+      if(navigator.canShare&&navigator.canShare({files:[f]}))data.files=[f];}catch(e){}
+    await navigator.share(data);
+  }catch(e){if(!(e&&e.name==='AbortError'))await copyText(t,'이 화면에선 공유 창이 막혀 있어 견적 문구를 복사했어요');}
+  finally{busy(false);}
+}
+$('share').addEventListener('click',doShare);$('share2').addEventListener('click',doShare);
+let dl=null;
+try{window.claude&&window.claude.use&&window.claude.use('downloads').then(d=>{dl=d;}).catch(()=>{});}catch(e){}
+$('pdf').addEventListener('click',async()=>{
+  const t=ready();if(!t)return;issueNo();record(true);busy(true);
+  try{
+    const blob=await makePdf(t);
+    if(dl){try{await dl.save({filename:fileName(),data:blob});toast('PDF를 저장했습니다');}catch(e){if(e&&e.code!=='declined')toast('PDF 저장이 막혀 있어요');}}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fileName();document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('PDF를 저장했습니다');}
+  }catch(e){toast('PDF를 만들지 못했어요. 앱을 다시 열어 주세요');}
+  finally{busy(false);}
+});
+$('print').addEventListener('click',()=>{
+  const t=ready();if(!t)return;issueNo();fillSheet(t);
+  let framed=false;try{framed=window.self!==window.top;}catch(e){framed=true;}
+  if(framed){toast('미리보기에선 인쇄가 막혀 있어요. PDF 저장 후 인쇄해 주세요');return;}
+  try{window.print();}catch(e){toast('인쇄를 열 수 없어요');}
+});
+$('copy').addEventListener('click',()=>{const t=ready();if(t)copyText(t);});
+
+function brand(){$('ttlname').textContent=(SET.name||'매트')+' 견적';document.title=(SET.name||'매트')+' 견적';}
+brand();
+fillOrderInputs();renderMock();showNo();renderOrderStat();
+setMode(false);
+}
+</script>
+<script>
+{
+  if('serviceWorker' in navigator){
+    window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});
+    let reloaded=false;
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;location.reload();});
+  }
+  let ev=null;const box=document.getElementById('install');
+  let dismissed=false;try{dismissed=localStorage.getItem('logomat-install-x')==='1';}catch(e){}
+  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;if(!dismissed)box.hidden=false;});
+  window.addEventListener('appinstalled',()=>{box.hidden=true;});
+  document.getElementById('installBtn').addEventListener('click',async()=>{if(!ev)return;ev.prompt();try{await ev.userChoice;}catch(e){}ev=null;box.hidden=true;});
+  document.getElementById('installX').addEventListener('click',()=>{box.hidden=true;try{localStorage.setItem('logomat-install-x','1');}catch(e){}});
+}
+</script>
+</body>
+</html>
